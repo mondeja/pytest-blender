@@ -49,6 +49,42 @@ def install_addons(install_addons_from_dir, uninstall_addons):
     assert "pytest_blender_zipped_from_dir" not in os.listdir(BLENDER_USER_ADDONS_DIR)
 
 
+def test_install_package_addon_from_dir_by_id(testing_context):
+    clean_addons()
+
+    # escape backslashes for Windows
+    escaped_addons_dir = FOO_ADDONS_DIR.replace("\\", "\\\\")
+
+    with testing_context(
+        empty_inicfg=True,
+        files={
+            "tests/conftest.py": f"""
+import pytest
+
+@pytest.fixture(scope="session", autouse=True)
+def install_addons(install_addons_from_dir, uninstall_addons):
+    addons_ids = install_addons_from_dir(
+        "{escaped_addons_dir}",
+        addons_ids=['pytest_blender_zipped_from_dir'],
+    )
+    yield
+    uninstall_addons(addons_ids)
+""",
+            "tests/test_addon_installed.py": render_addon_installed_test(
+                "pytest_blender_zipped_from_dir"
+            ),
+            "tests/test_addon_not_installed.py": render_addon_not_installed_test(
+                "pytest_blender_zipped"
+            ),
+        },
+    ) as ctx:
+        stdout, stderr, exitcode = ctx.run()
+        assert exitcode == 0, f"{stdout}\n---\n{stderr}"
+
+    assert "pytest_blender_zipped_from_dir" not in os.listdir(BLENDER_USER_ADDONS_DIR)
+    assert "pytest_blender_zipped" not in os.listdir(BLENDER_USER_ADDONS_DIR)
+
+
 def test_install_addons_from_dir_invalid_addon(testing_context):
     """When an invalid addon is found in the addons directory, must be
     ignored.
