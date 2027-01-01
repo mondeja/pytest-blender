@@ -159,7 +159,7 @@ def _install_addons_from_dir(
 
         if addons_ids:
             addons = list(filter(lambda a: a[0] in addons_ids, addons))
-            addons_to_zipify = list(filter(lambda a: a in addons_ids, addons))
+            addons_to_zipify = list(filter(lambda a: a in addons_ids, addons_to_zipify))
 
         # zipify addons packages and install them
         if addons_to_zipify:
